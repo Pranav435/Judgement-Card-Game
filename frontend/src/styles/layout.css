@@ -163,7 +163,9 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
 .table-wrap {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* felt, bid panel, your seat.  The felt is the only row that gives ground,
+     so the bid panel can appear without ever pushing your hand off screen. */
+  grid-template-rows: minmax(0, 1fr) auto auto;
   min-height: 0;
 }
 .felt { position: relative; min-height: 0; padding: 6px; }
@@ -374,11 +376,11 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
 
 /* =============================================================== bid panel */
 .bid-panel {
-  position: absolute;
-  inset-inline: 0; bottom: clamp(12px, 4vh, 40px);
-  margin-inline: auto;
+  /* In the grid flow, not floating over it: while you are bidding you have to
+     be able to see the hand you are bidding on. */
+  margin: 0 auto clamp(4px, 1.2vh, 10px);
   width: min(600px, calc(100% - 24px));
-  padding: 16px 18px;
+  padding: 14px 18px;
   z-index: 30;
   text-align: center;
 }
@@ -621,6 +623,12 @@ kbd {
   .read-table { display: none; }
   .hand { padding-top: 4px; }
   .you-area { padding-top: 2px; }
+  /* The panel now costs the felt real height, so on a short screen it drops
+     everything that is a reminder rather than a control. */
+  .bid-panel { padding: 8px 12px; }
+  .bid-head h2 { font-size: 0.95rem; }
+  .bid-sub { margin: 2px 0 8px; }
+  .bid-tip { display: none; }
 }
 
 /* The Leave control shrinks to a labelled icon rather than disappearing on a

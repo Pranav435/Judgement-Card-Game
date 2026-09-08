@@ -221,3 +221,29 @@ test('nothing on the table spills off the screen', async ({ page }) => {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow, 'the page scrolls horizontally').toBeLessThanOrEqual(1)
 })
+
+
+test('the bid panel never hides the hand you are bidding on', async ({ page }) => {
+  // You cannot choose a bid you cannot see the cards for.  The panel used to
+  // float over the hand, so this pins it into the layout flow instead.
+  await seatAndDeal(page, { bots: 3, cards: 7 })
+  await expect(page.getByRole('heading', { name: 'Your bid' })).toBeVisible()
+
+  const panel = await page.locator('.bid-panel').boundingBox()
+  const slots = await page.locator('.hand-slot').all()
+  expect(slots.length).toBe(7)
+
+  for (const slot of slots) {
+    const card = await slot.boundingBox()
+    const clear = card.y >= panel.y + panel.height || panel.y >= card.y + card.height
+      || card.x >= panel.x + panel.width || panel.x >= card.x + card.width
+    expect(clear, 'the bid panel overlaps a card in your hand').toBe(true)
+
+    // Overlap-free boxes are not enough: whatever is drawn on top at the
+    // card's own centre must still be that card.
+    const onTop = await page.evaluate(([x, y]) =>
+      !!document.elementFromPoint(x, y)?.closest('.hand-slot'),
+    [card.x + card.width / 2, card.y + card.height * 0.75])
+    expect(onTop, 'something is drawn over a card in your hand').toBe(true)
+  }
+})

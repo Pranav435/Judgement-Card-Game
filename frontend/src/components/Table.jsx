@@ -161,6 +161,10 @@ export default function Table({ state, actions, prefs, setPrefs, status, reduced
           </div>
         </div>
 
+        <AnimatePresence>
+          {yourTurnToBid && <BidPanel state={state} onBid={actions.placeBid} />}
+        </AnimatePresence>
+
         <section className="you-area" aria-label="Your seat">
           <div className="you-bar">
             <div className="you-id">
@@ -197,10 +201,6 @@ export default function Table({ state, actions, prefs, setPrefs, status, reduced
             Read the table aloud
           </button>
         </section>
-
-        <AnimatePresence>
-          {yourTurnToBid && <BidPanel state={state} onBid={actions.placeBid} />}
-        </AnimatePresence>
       </main>
 
       <AnimatePresence>
