@@ -1,0 +1,49 @@
+Sound effects
+=============
+
+All audio in this folder comes from Kenney (kenney.nl) and is released under the
+Creative Commons Zero licence (CC0 1.0 Universal), which places it in the public
+domain: free for personal and commercial use, no attribution required.
+
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+Packs used
+----------
+  Casino Audio       https://kenney.nl/assets/casino-audio
+      card-place-1.mp3      <- card-place-1           (playing a card)
+      card-place-2.mp3      <- card-place-2           (playing a card)
+      card-place-3.mp3      <- card-place-3           (playing a card)
+      card-place-4.mp3      <- card-place-4           (playing a card)
+      card-deal-1.mp3       <- card-slide-1           (dealing)
+      card-deal-2.mp3       <- card-slide-2           (dealing)
+      card-deal-3.mp3       <- card-slide-3           (dealing)
+      card-deal-4.mp3       <- card-slide-4           (dealing)
+      card-shuffle.mp3      <- card-shuffle           (start of a round)
+      trump-reveal.mp3      <- card-fan-1             (trump suit reveal)
+
+  Interface Sounds   https://kenney.nl/assets/interface-sounds
+      bid.mp3               <- confirmation_001       (bid confirmed)
+      your-turn.mp3         <- question_003           (your turn)
+      tick.mp3              <- tick_002               (moving through your hand)
+      join.mp3              <- maximize_001           (a player sits down)
+      leave.mp3             <- minimize_001           (a player leaves)
+      error.mp3             <- error_002              (illegal move)
+      trick-lose.mp3        <- drop_003               (somebody else takes the trick)
+
+  Music Jingles      https://kenney.nl/assets/music-jingles
+      trick-win.mp3         <- Pizzicato PIZZI16      (you take the trick)
+      bid-made.mp3          <- Pizzicato PIZZI02      (you made your bid)
+      bid-missed.mp3        <- Pizzicato PIZZI00      (you missed your bid)
+      round-end.mp3         <- Pizzicato PIZZI13      (round over)
+      fanfare.mp3           <- Steel STEEL02          (you won the game)
+      game-over.mp3         <- Steel STEEL14          (the game ended)
+
+Processing
+----------
+Each file was trimmed of leading silence, loudness-matched by RMS (peak
+normalisation is useless here - every Kenney source already peaks at 0 dBFS),
+downmixed to mono and encoded as 80 kbps MP3. MP3 rather than the original Ogg
+Vorbis because Safari cannot reliably decode Vorbis through the Web Audio API.
+Total: 204 KB.
+
+Thank you, Kenney.

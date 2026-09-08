@@ -1,0 +1,19 @@
+# Render blueprint. Point Render at this repo and it reads this file.
+#
+# No database: the game keeps nothing worth persisting. Rooms, hands and scores
+# live in the web service's memory for the half hour a game lasts and are gone
+# when it ends.
+services:
+  - type: web
+    name: kachuful-judgement
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free              # `starter` if you want it to stop sleeping - see README
+    region: oregon          # pick the one nearest your players
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true   # Render generates and stores this for you

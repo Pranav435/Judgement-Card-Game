@@ -1,0 +1,73 @@
+/* ---------------------------------------------------------------- tokens */
+:root {
+  --felt-hi: #15604f;
+  --felt-1: #0f4438;
+  --felt-2: #06251f;
+  --felt-edge: #05201a;
+  --rail: #6b3f22;
+  --rail-hi: #c98b4b;
+
+  --gold: #f2c94c;
+  --gold-soft: #ffe9a8;
+  --gold-deep: #b8860b;
+
+  --ink: #10241f;
+  --paper: #fdfbf4;
+  --paper-2: #f2ede0;
+  --red: #d4382f;
+  --black: #17222b;
+
+  --text: #eef6f2;
+  --text-dim: #a8c4ba;
+  --text-inv: #0b241e;
+
+  --panel: rgba(4, 32, 26, 0.82);
+  --panel-2: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.14);
+
+  --good: #4ade80;
+  --bad: #fb7185;
+  --warn: #fbbf24;
+  --info: #7dd3fc;
+
+  --focus: #ffe066;
+
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+  --shadow-3: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  --card-w-base: clamp(52px, 8.2vw, 84px);
+  --card-w: var(--card-w-base);
+  --card-h: calc(var(--card-w) * 1.4);
+  --tap: 44px;
+}
+
+:root[data-card-size='big'] { --card-w-base: clamp(66px, 11vw, 104px); }
+
+/* High contrast: flat colours, heavy borders, no decorative gradients. */
+:root[data-contrast='high'] {
+  --felt-hi: #06201b;
+  --felt-1: #001b16;
+  --felt-2: #000000;
+  --paper: #ffffff;
+  --paper-2: #ffffff;
+  --ink: #000000;
+  --red: #c00000;
+  --black: #000000;
+  --text: #ffffff;
+  --text-dim: #e6e6e6;
+  --panel: #000000;
+  --panel-2: #14201c;
+  --line: #ffffff;
+  --gold: #ffe14d;
+  --good: #7cff9e;
+  --bad: #ff9aa5;
+}
