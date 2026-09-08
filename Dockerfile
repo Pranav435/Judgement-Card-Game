@@ -3,6 +3,11 @@
 FROM node:22-slim AS ui
 WORKDIR /app
 
+# Vite and its React plugin are devDependencies, so `npm ci` cannot skip them -
+# but Playwright is in there too and its postinstall would pull ~150 MB of
+# browsers into a build that will never run a test.
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+
 COPY frontend/package.json frontend/package-lock.json frontend/
 RUN cd frontend && npm ci
 
