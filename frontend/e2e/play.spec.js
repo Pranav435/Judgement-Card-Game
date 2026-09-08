@@ -247,3 +247,25 @@ test('the bid panel never hides the hand you are bidding on', async ({ page }) =
     expect(onTop, 'something is drawn over a card in your hand').toBe(true)
   }
 })
+
+
+test('the fan of cards is never clipped by the edge of the screen', async ({ page }) => {
+  // Cards pivot on their bottom edge, so the tilted ones at each end of the
+  // fan hang below the rest.  A short window used to slice those corners off.
+  await seatAndDeal(page, { bots: 3, cards: 13 })
+  await page.setViewportSize({ width: 900, height: 500 })
+  await page.waitForTimeout(400)
+  const { width, height } = page.viewportSize()
+
+  const slots = await page.locator('.hand-slot').all()
+  expect(slots.length).toBe(13)
+  for (const slot of slots) {
+    const card = await slot.boundingBox()
+    expect(card.y, 'a card is cut off the top of the screen').toBeGreaterThanOrEqual(-1)
+    expect(card.y + card.height, 'a card is cut off the bottom of the screen')
+      .toBeLessThanOrEqual(height + 1)
+    expect(card.x, 'a card is cut off the left of the screen').toBeGreaterThanOrEqual(-1)
+    expect(card.x + card.width, 'a card is cut off the right of the screen')
+      .toBeLessThanOrEqual(width + 1)
+  }
+})

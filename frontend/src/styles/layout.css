@@ -162,13 +162,15 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
 /* ==================================================================== felt */
 .table-wrap {
   position: relative;
-  display: grid;
-  /* felt, bid panel, your seat.  The felt is the only row that gives ground,
-     so the bid panel can appear without ever pushing your hand off screen. */
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  /* Felt, bid panel, your seat - in that order, and they give ground in that
+     order too.  A column flex box states the priority the way a grid cannot:
+     the felt yields first, the bid panel scrolls once the felt is gone, and
+     your hand is the one thing that never shrinks. */
+  display: flex;
+  flex-direction: column;
   min-height: 0;
 }
-.felt { position: relative; min-height: 0; padding: 6px; }
+.felt { position: relative; flex: 1 1 0; min-height: 0; padding: 6px; }
 .felt-inner {
   position: relative;
   height: 100%;
@@ -312,6 +314,7 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
 /* ============================================================== your seat */
 .you-area {
   position: relative;
+  flex: 0 0 auto;
   padding: 8px clamp(8px, 2vw, 20px) max(10px, env(safe-area-inset-bottom));
   display: grid; gap: 4px; justify-items: center;
   z-index: 4;
@@ -342,12 +345,16 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
      run off the edge.  Overlap stays below half a card so every card's centre
      stays clickable - aiming at a card must never hit its neighbour. */
   --fan-overlap: 0.3;
+  --fan-drop: 0px;
   --fan-fit: calc((100vw - 32px)
     / (var(--fan-count) - (var(--fan-count) - 1) * var(--fan-overlap)));
   --card-w: min(var(--card-w-base), var(--fan-fit));
   display: flex; justify-content: center; align-items: flex-end;
-  min-height: calc(var(--card-h) + 18px);
+  /* The strip below the cards is the room the tilted end cards swing into;
+     Hand.jsx measures the fan and sets it. */
+  min-height: calc(var(--card-h) + 18px + var(--fan-drop));
   padding-top: 10px;
+  padding-bottom: var(--fan-drop);
 }
 .hand-slot {
   border: 0; background: none; padding: 0; cursor: pointer;
@@ -383,6 +390,11 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
   padding: 14px 18px;
   z-index: 30;
   text-align: center;
+  /* Squeezed hard enough - a short window and a thirteen-card hand - the panel
+     scrolls its own buttons rather than shouldering the hand off the screen. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .bid-head h2 { font-size: 1.1rem; }
 .bid-sub { margin: 4px 0 12px; font-size: 0.8rem; color: var(--text-dim); }
