@@ -33,9 +33,39 @@ if not _secret:
     _secret = "kachuful-dev-secret"
 app.config["SECRET_KEY"] = _secret
 
-# Hashed asset filenames can be cached forever; index.html never can, or a
-# deploy would not reach anyone who has already loaded the page.
-app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 365 if IS_PRODUCTION else 0
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0   # set per response instead, below
+
+# Vite fingerprints these, so the name changes whenever the bytes do.
+IMMUTABLE = ("/assets/", "/workbox-")
+# These decide whether an update is ever noticed, so they must never be held by
+# a browser, a proxy or a CDN.  A stale sw.js means an app that can never
+# update itself again.
+NEVER_CACHE = ("/sw.js", "/registerSW.js", "/manifest.webmanifest",
+               "/index.html", "/")
+
+
+@app.after_request
+def cache_headers(response):
+    from flask import request
+    if not IS_PRODUCTION or request.path.startswith(("/api/", "/socket.io")):
+        response.cache_control.no_store = True
+        return response
+    if request.path in NEVER_CACHE:
+        response.cache_control.no_cache = True
+        response.cache_control.max_age = 0
+    elif request.path.startswith(IMMUTABLE):
+        # send_file defaults to no-cache; clear it or it wins over max-age.
+        response.cache_control.no_cache = None
+        response.cache_control.public = True
+        response.cache_control.max_age = 60 * 60 * 24 * 365
+        response.cache_control.immutable = True
+    else:
+        # Icons and sounds keep their names between builds. The service worker
+        # revisions them itself, so a day is plenty for the browser.
+        response.cache_control.no_cache = None
+        response.cache_control.public = True
+        response.cache_control.max_age = 60 * 60 * 24
+    return response
 
 # The browser loads the game from this same server, so same-origin - the
 # engineio default - is all we need.  ALLOWED_ORIGINS is there for the day the
@@ -71,10 +101,7 @@ def room_info(code):
 
 
 def _spa():
-    response = send_from_directory(STATIC_DIR, "index.html")
-    response.cache_control.no_cache = True
-    response.cache_control.max_age = 0
-    return response
+    return send_from_directory(STATIC_DIR, "index.html")
 
 
 @app.get("/")

@@ -48,12 +48,11 @@ function describeTable(state) {
 }
 
 export default function Table({ state, actions, prefs, setPrefs, status, reduced,
-  onLeave, onHelp, onSettings, error, reaction }) {
+  onLeave, onHelp, onSettings, error, reaction, showScores, onToggleScores }) {
   const you = state.players.find((p) => p.isYou)
   const mySeat = you?.seat ?? 0
   const others = state.players.filter((p) => p.seat !== mySeat)
   const compact = useCompact()
-  const [showScores, setShowScores] = useState(false)
   const [polite, setPolite] = useState('')
   const [assertive, setAssertive] = useState('')
   const [countdown, setCountdown] = useState(0)
@@ -140,7 +139,7 @@ export default function Table({ state, actions, prefs, setPrefs, status, reduced
       <TopBar
         state={state} prefs={prefs} setPrefs={setPrefs} status={status}
         onHelp={onHelp} onSettings={onSettings} onLeave={onLeave}
-        showScores={showScores} onToggleScores={() => setShowScores((v) => !v)}
+        showScores={showScores} onToggleScores={onToggleScores}
       />
 
       <main className="table-wrap" id="main">
@@ -213,7 +212,7 @@ export default function Table({ state, actions, prefs, setPrefs, status, reduced
             aria-label="Scores and history"
           >
             <button type="button" className="btn btn-icon btn-ghost side-close"
-              onClick={() => setShowScores(false)} aria-label="Close the scoreboard">✕</button>
+              onClick={onToggleScores} aria-label="Close the scoreboard">✕</button>
             <Scoreboard state={state} />
             <GameLog log={state.log} />
           </motion.aside>

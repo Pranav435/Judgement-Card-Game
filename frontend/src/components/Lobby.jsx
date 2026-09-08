@@ -114,8 +114,8 @@ export default function Lobby({ state, actions, isHost, onLeave }) {
           </div>
         </section>
 
-        <section className="card-panel lobby-settings" aria-labelledby="settings-title">
-          <h2 id="settings-title">House rules</h2>
+        <section className="card-panel lobby-settings" aria-labelledby="house-rules-title">
+          <h2 id="house-rules-title">House rules</h2>
           <fieldset disabled={!isHost} className="settings-fieldset">
             <legend className="sr-only">Game settings, host only</legend>
 

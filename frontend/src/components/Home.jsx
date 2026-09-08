@@ -5,7 +5,7 @@ import { unlockAudio, play as sfx } from '../lib/sound'
 
 const SHOWCASE = ['AS', 'KD', 'QC', 'JH']
 
-export default function Home({ onCreate, onJoin, initialCode, status, onHelp }) {
+export default function Home({ onCreate, onJoin, initialCode, status, onHelp, offline }) {
   const [name, setName] = useState(() => {
     try { return localStorage.getItem('kachuful:name') || '' } catch { return '' }
   })
@@ -21,6 +21,7 @@ export default function Home({ onCreate, onJoin, initialCode, status, onHelp }) 
 
   const go = (event) => {
     event.preventDefault()
+    if (offline) return          // nothing to connect to
     unlockAudio()
     const who = name.trim() || 'Player'
     if (mode === 'join') {
@@ -85,18 +86,29 @@ export default function Home({ onCreate, onJoin, initialCode, status, onHelp }) 
             </div>
           )}
 
+          {offline && (
+            <p className="home-offline" role="status">
+              You are offline. Kachuful is played against other people and bots on
+              the server, so there is nothing to deal until you are back.
+            </p>
+          )}
+
           <div className="home-actions">
             {mode !== 'join' ? (
               <>
-                <button type="submit" className="btn btn-primary btn-lg">Create a table</button>
-                <button type="button" className="btn"
+                <button type="submit" className="btn btn-primary btn-lg" disabled={offline}>
+                  Create a table
+                </button>
+                <button type="button" className="btn" disabled={offline}
                   onClick={() => { setMode('join'); setTimeout(() => codeRef.current?.focus(), 40) }}>
                   Join with a code
                 </button>
               </>
             ) : (
               <>
-                <button type="submit" className="btn btn-primary btn-lg">Join table</button>
+                <button type="submit" className="btn btn-primary btn-lg" disabled={offline}>
+                  Join table
+                </button>
                 <button type="button" className="btn" onClick={() => setMode(null)}>Back</button>
               </>
             )}

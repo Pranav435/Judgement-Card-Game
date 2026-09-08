@@ -63,13 +63,6 @@ def test_extra_origins_can_be_allowed_explicitly():
     assert "'https://b.example'" in result.stdout
 
 
-# ------------------------------------------------------------------ caching
-def test_assets_are_cached_hard_in_production_and_never_in_development():
-    assert run_import({"APP_ENV": "production", "SECRET_KEY": "s"}).stdout.split()[-1] \
-        == str(60 * 60 * 24 * 365)
-    assert run_import({}).stdout.split()[-1] == "0"
-
-
 # ------------------------------------------------------------------- ticker
 def test_the_bot_driver_starts_only_once():
     server.start_ticker()
@@ -112,3 +105,64 @@ def test_the_blueprint_does_not_scale_out_or_add_a_database():
     assert "databases:" not in blueprint, "this game has nothing to persist"
     assert "healthCheckPath: /api/health" in blueprint
     assert "generateValue: true" in blueprint, "SECRET_KEY should not be hard coded"
+
+
+# --------------------------------------------------------------- cache policy
+def production_client():
+    """A Flask test client with the production config applied."""
+    import importlib
+    old = dict(os.environ)
+    os.environ.update({"APP_ENV": "production", "SECRET_KEY": "s3cret",
+                       "BOT_TICKER": "off"})
+    try:
+        module = importlib.reload(server)
+        return module, module.app.test_client()
+    finally:
+        os.environ.clear()
+        os.environ.update(old)
+
+
+@pytest.fixture
+def prod():
+    module, client = production_client()
+    yield client
+    os.environ["BOT_TICKER"] = "off"
+    __import__("importlib").reload(module)      # leave the module as we found it
+
+
+def cache_of(client, path):
+    return client.get(path).headers.get("Cache-Control", "")
+
+
+def test_the_service_worker_is_never_cached(prod):
+    # A stale sw.js is an app that can never update itself again: the browser
+    # would keep re-reading the old bytes and never notice a deploy.
+    assert "no-cache" in cache_of(prod, "/sw.js")
+    assert "max-age=0" in cache_of(prod, "/sw.js")
+
+
+def test_the_page_and_manifest_are_never_cached(prod):
+    for path in ("/", "/manifest.webmanifest"):
+        assert "no-cache" in cache_of(prod, path), path
+
+
+def test_fingerprinted_assets_are_cached_forever(prod):
+    import re
+    page = prod.get("/").get_data(as_text=True)
+    match = re.search(r"/assets/index-[\w-]+\.js", page)
+    assert match, "no hashed asset in index.html"
+    header = cache_of(prod, match.group(0))
+    assert "max-age=31536000" in header and "immutable" in header
+    assert "no-cache" not in header, "no-cache would defeat the max-age"
+
+
+def test_icons_and_sounds_are_cached_but_not_forever(prod):
+    # Their names do not change between builds, so a year would strand them.
+    for path in ("/icons/icon-192.png", "/sounds/fanfare.mp3"):
+        header = cache_of(prod, path)
+        assert "max-age=86400" in header, path
+        assert "no-cache" not in header, path
+
+
+def test_the_api_is_never_cached(prod):
+    assert "no-store" in cache_of(prod, "/api/health")

@@ -104,6 +104,43 @@ screens drop the extras to keep the hand visible.
 
 ---
 
+## Installable app (PWA)
+
+The game installs to a phone home screen or a desktop dock — Chrome offers "Install",
+Safari on iOS uses Share → Add to Home Screen — and opens standalone, without browser
+chrome.
+
+**Offline.** The shell is precached, so the app opens with no connection instead of
+showing a dinosaur. It cannot deal a hand offline — every game is played against
+people and bots on the server — so it says so plainly and disables the buttons that
+would fail. It distinguishes two situations that look the same to most apps and feel
+very different to a player: *you* have no connection (`navigator.onLine`), and *the
+server* is not answering though your connection is fine. `navigator.onLine` is only
+trusted when it says no; a laptop on wifi with no route out still reports true, so
+the socket's own state answers the second question.
+
+**Live updates.** The service worker registers with `skipWaiting` off, so a new build
+never swaps itself in under a hand in progress. The app checks for one whenever it
+comes to the foreground — for an installed PWA, the moment somebody opens it — and
+then decides:
+
+- **Not mid-game** → it installs and reloads immediately, within a second of opening.
+  This is the "open it and it is up to date" case.
+- **Mid-game** → it waits, tells you a new version is ready, and offers *Update now*
+  if you would rather not finish the hand.
+
+**Back button and back gesture.** Both go through the same `popstate`, and
+[`backStack.js`](frontend/src/lib/backStack.js) keeps one history entry per open
+layer. Back closes the innermost thing: a dialog, then the scoreboard drawer, then
+the table. Backing out of a hand in play asks first — a bot takes your seat and you
+can return with the same code, but it should not happen by accident. Back on the bare
+home screen leaves the app, the way a native one would.
+
+The hook holds a single invariant — *history entries owned == active layers* — and
+reconciles to it rather than tracking deltas. That is what keeps it correct when Back
+closes nothing and opens something instead, which is exactly what the leave
+confirmation does.
+
 ## Deploying to Render
 
 **You do not need a database.** Nothing here is persisted: rooms, hands and scores
@@ -181,7 +218,7 @@ friends will ever need.
 ```bash
 .venv/bin/python -m pytest backend/tests   # 84 tests: cards, rules, engine, bots, sockets, ports, deploy config
 cd frontend && npx vitest run              # 24 component and asset tests
-cd frontend && npx playwright test         # 18 end-to-end, desktop and mobile
+cd frontend && npx playwright test         # 32 end-to-end, desktop and mobile
 ```
 
 The Playwright suite needs the server running (`./run.sh` in another terminal). It
@@ -213,6 +250,8 @@ frontend/
     lib/             socket, sound, layout maths, preferences
     styles/          design tokens, base, card, layout
   public/sounds/     the CC0 audio, with credits
+  public/icons/      app icons, rendered from HTML in Chromium
+  e2e/update.spec.js a stand-in deployment, to test auto-update for real
   e2e/               Playwright
 ```
 
