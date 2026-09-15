@@ -49,7 +49,8 @@ export default function Lobby({ state, actions, isHost, onLeave }) {
             <div>
               <h1 id="players-title">Table {state.code}</h1>
               <p className="lobby-sub">
-                {n} of 7 seats taken · you need at least 2 to start
+                {n} of {state.maxPlayers} seats taken · you need at least{' '}
+                {state.minPlayers} to start
               </p>
             </div>
             <button type="button" className="btn btn-sm" onClick={copy}>
@@ -91,7 +92,7 @@ export default function Lobby({ state, actions, isHost, onLeave }) {
               {['easy', 'medium', 'hard'].map((d) => (
                 <button
                   key={d} type="button" className="btn btn-sm"
-                  disabled={n >= 7}
+                  disabled={n >= state.maxPlayers}
                   onClick={() => { sfx('join'); actions.addBot(d) }}
                 >{d}</button>
               ))}
@@ -103,7 +104,7 @@ export default function Lobby({ state, actions, isHost, onLeave }) {
             {isHost ? (
               <button
                 type="button" className="btn btn-primary btn-lg"
-                disabled={n < 2}
+                disabled={n < state.minPlayers}
                 onClick={() => { sfx('shuffle'); actions.startGame() }}
               >
                 Deal the first round

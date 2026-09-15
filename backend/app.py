@@ -375,7 +375,6 @@ def take_bot_turn(game: Game) -> bool:
     p = _auto_player(game)
     if not p:
         return False
-    difficulty = p.difficulty if p.is_bot else "hard"
     mem = _memory_for(game)
     if game.phase == PHASE_BIDDING:
         allowed = legal_bids(game.cards_this_round, [q.bid for q in game.players
@@ -384,7 +383,7 @@ def take_bot_turn(game: Game) -> bool:
         banned = next((b for b in range(game.cards_this_round + 1)
                        if b not in allowed), None)
         bid = choose_bid(p.hand, game.trump, len(game.players),
-                         game.cards_this_round, banned, difficulty, _rng,
+                         game.cards_this_round, banned, p.profile, _rng,
                          seen=mem.played)
         game.place_bid(p.id, bid)
         return True
@@ -394,7 +393,7 @@ def take_bot_turn(game: Game) -> bool:
         order = [(leader + i) % n for i in range(n)]
         sizes = {q.seat: len(q.hand) for q in game.players}
         card = choose_card(list(p.hand), game.trick, game.trump, p.seat, order,
-                           sizes, p.bid or 0, p.tricks, mem, difficulty, _rng)
+                           sizes, p.bid or 0, p.tricks, mem, p.profile, _rng)
         game.play_card(p.id, card.code)
         return True
     return False

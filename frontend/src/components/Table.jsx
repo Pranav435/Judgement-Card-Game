@@ -11,7 +11,7 @@ import Seat, { seatStatus } from './Seat'
 import TopBar from './TopBar'
 import TrickArea from './TrickArea'
 import { SUIT_NAME, cards as cardsWord, tricks } from '../lib/cards'
-import { seatStyle } from '../lib/layout'
+import { isCrowded, seatStyle } from '../lib/layout'
 import { play as sfx } from '../lib/sound'
 
 const REACTIONS = ['👏', '😮', '😂', '🔥', '😭']
@@ -148,7 +148,7 @@ export default function Table({ state, actions, prefs, setPrefs, status, reduced
         </h1>
 
         <div className="felt">
-          <div className="felt-inner">
+          <div className={`felt-inner${isCrowded(state.players.length) ? ' is-crowded' : ''}`}>
             {others.map((p) => (
               <Seat
                 key={p.id} player={p} phase={state.phase} trump={state.trump}

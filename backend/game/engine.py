@@ -12,6 +12,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from .bots import BOT_NAMES, DIFFICULTIES, BotProfile, make_profile
 from .cards import (Card, SUIT_NAMES, deal, legal_moves, new_deck, sort_key,
                     trick_winner)
 from .rules import (MAX_PLAYERS, MIN_PLAYERS, build_schedule, legal_bids,
@@ -24,8 +25,9 @@ PHASE_TRICK_END = "trick_end"
 PHASE_ROUND_END = "round_end"
 PHASE_GAME_OVER = "game_over"
 
-AVATARS = ["🦊", "🐼", "🦉", "🐯", "🐧", "🦁", "🐸", "🐙", "🦄", "🐝"]
-BOT_NAMES = ["Ravi", "Meera", "Arjun", "Priya", "Kabir", "Nisha", "Dev"]
+AVATARS = ["🦊", "🐼", "🦉", "🐯", "🐧", "🦁", "🐸", "🐙", "🦄", "🐝", "🐨", "🐢",
+           "🦌", "🦢", "🐬", "🦩", "🦔", "🐺", "🐴", "🦜", "🐞", "🦕", "🦦", "🐳",
+           "🦇", "🐿️", "🦥", "🦚", "🐊", "🦭"]
 
 
 class GameError(Exception):
@@ -38,6 +40,10 @@ class Player:
     name: str
     is_bot: bool = False
     difficulty: str = "hard"
+    # Humans carry a profile too: it is what covers their seat if they drop out,
+    # so an absent player is replaced by one consistent opponent, not a new one
+    # every turn.  Never serialised - the table should not read like a tell.
+    profile: BotProfile = field(default_factory=lambda: make_profile("hard"))
     avatar: str = "🦊"
     seat: int = 0
     connected: bool = True
@@ -128,8 +134,9 @@ class Game:
                     name = f"{name} {n}"
                     break
         used = {p.avatar for p in self.players}
-        avatar = next((a for a in AVATARS if a not in used), "🎴")
+        avatar = self.rng.choice([a for a in AVATARS if a not in used])
         p = Player(id=player_id, name=name, is_bot=is_bot, difficulty=difficulty,
+                   profile=make_profile(difficulty, self.rng),
                    avatar=avatar, seat=len(self.players))
         self.players.append(p)
         self._say(f"{p.name} joined the table.", "join")
@@ -137,8 +144,10 @@ class Game:
         return p
 
     def add_bot(self, difficulty: str = "hard") -> Player:
-        used = {p.name for p in self.players}
-        name = next((n for n in BOT_NAMES if n not in used), f"Bot{len(self.players)}")
+        if difficulty not in DIFFICULTIES:
+            difficulty = "hard"
+        taken = {p.name.lower() for p in self.players}
+        name = self.rng.choice([n for n in BOT_NAMES if n.lower() not in taken])
         return self.add_player(f"bot-{uuid.uuid4().hex[:8]}", name, True, difficulty)
 
     def remove_player(self, player_id: str) -> None:
@@ -434,6 +443,8 @@ class Game:
             "hostId": self.host_id,
             "youId": viewer_id,
             "players": [self._public_player(p, viewer_id) for p in self.players],
+            "minPlayers": MIN_PLAYERS,
+            "maxPlayers": MAX_PLAYERS,
             "settings": {
                 "startCards": self.settings.start_cards,
                 "schedule": self.settings.schedule,

@@ -20,7 +20,7 @@ your friends, and top up the table with bots.
 
 | | |
 |---|---|
-| **Players** | 2–7 |
+| **Players** | 2–10 |
 | **Deal** | 13 cards each, then 12, 11 … down to 1, and back up to 13. Fewer with more players, and the pattern is configurable. |
 | **Trump** | Rotates with the name of the game — **Ka**ri ♠, **Chu**kat ♦, **Fu**li ♣, **L**al ♥ — one suit per round, repeating. |
 | **Bidding** | Starts left of the dealer and goes clockwise. The dealer bids last and **may not** make the bids add up to the number of tricks, so somebody always misses. |
@@ -38,8 +38,17 @@ Three difficulties, all of them playing a real game rather than picking at rando
 
 **Bidding** is a Monte Carlo rollout. The bot deals the unseen cards to its
 opponents dozens of times, plays each hand out with a fast policy, and bids the
-average number of tricks it took. A hard bot runs 48 simulations, a medium one 14,
-and an easy one falls back to a hand-strength heuristic plus noise.
+average number of tricks it took. A hard bot runs 38–62 simulations, a medium one
+9–22, and an easy one falls back to a hand-strength heuristic plus noise.
+
+**Every bot is its own player.** Difficulty fixes how *well* a seat plays; a
+personality rolled from that difficulty's band decides how. One medium bot is a
+habitual over-bidder, another hedges; one chases a trick it only probably wins,
+another waits for a certainty. The bands never overlap on the traits that decide
+strength, so a hard bot is still reliably harder than a medium one however the dice
+land — and none of it is shown to the table, because reading an opponent is the
+game. Names and avatars are drawn at random from a pool of 252, so a regular player
+rarely sees the same table twice.
 
 **Card play** is a counting policy. It remembers every card played and every void it
 has seen (a player who failed to follow suit can only ever ruff), works out the
@@ -98,7 +107,9 @@ never unexpectedly silent. Both paths are covered by
 
 One responsive table layout from a 360px phone to a widescreen desktop. Seats are
 placed around an ellipse with *you* always at the bottom, so the table reads the same
-with two players or seven; the scoreboard is a side panel on desktop and a full-screen
+with two players or ten — a full table flattens the ellipse, zig-zags its seats onto
+two arcs on a phone, and trims the chips to what changes during a hand. The
+scoreboard is a side panel on desktop and a full-screen
 sheet on mobile; card size, fan spread and chrome all scale down, and short landscape
 screens drop the extras to keep the hand visible.
 

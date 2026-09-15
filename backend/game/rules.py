@@ -6,7 +6,9 @@ from typing import List, Optional
 from .cards import SUITS
 
 MIN_PLAYERS = 2
-MAX_PLAYERS = 7
+# Ten still deals five cards each from one deck, which is a real round.  Past
+# that the hands get too thin for bidding to mean much.
+MAX_PLAYERS = 10
 DECK_SIZE = 52
 
 # Trump rotation is the game's name: Ka(ri)-Chu(kat)-Fu(li)-L(al)

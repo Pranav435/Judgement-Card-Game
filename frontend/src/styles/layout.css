@@ -252,6 +252,36 @@ input[type='range'] { width: 100%; accent-color: var(--gold); height: var(--tap)
   font-size: 1.6rem; pointer-events: none;
 }
 
+/* Eight players or more and the pill has to give ground.  The badges go first
+   and the text shrinks; on a phone the chip keeps only what actually changes
+   during a hand - the avatar, the cards left, and tricks against bid.  Names
+   and scores are a tap away on the scoreboard, and the seat is still described
+   in full to a screen reader either way. */
+.is-crowded .seat-body { gap: 6px; padding: 4px 9px 4px 4px; }
+.is-crowded .seat-avatar { width: 30px; height: 30px; }
+.is-crowded .seat-emoji { font-size: 1.05rem; width: 28px; height: 28px; }
+.is-crowded .seat-count { min-width: 15px; height: 15px; font-size: 0.56rem; }
+.is-crowded .seat-name { font-size: 0.74rem; }
+.is-crowded .seat-line { font-size: 0.68rem; gap: 4px; }
+.is-crowded .seat-score { font-size: 0.84rem; }
+.is-crowded .seat-badge { display: none; }
+
+@media (max-width: 760px) {
+  /* Narrow enough that the pill has to stand up: avatar over score line, so a
+     seat is about as wide as its own emoji and ten of them fit across. */
+  .is-crowded .seat-body {
+    flex-direction: column; gap: 1px;
+    padding: 3px 5px; border-radius: var(--r-md);
+  }
+  .is-crowded .seat-avatar { width: 26px; height: 26px; }
+  .is-crowded .seat-emoji { font-size: 0.95rem; width: 25px; height: 25px; }
+  .is-crowded .seat-name,
+  .is-crowded .seat-score,
+  .is-crowded .pips { display: none; }
+  .is-crowded .seat-line { gap: 0; font-size: 0.64rem; white-space: nowrap; }
+  .is-crowded .seat-thinking { font-size: 0.56rem; }
+}
+
 .pips { display: inline-flex; gap: 2px; align-items: center; }
 .pip {
   width: 7px; height: 7px; border-radius: 50%;

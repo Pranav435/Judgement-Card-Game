@@ -10,6 +10,10 @@
 const RAD = Math.PI / 180
 const TOP_ARC_START = 202
 const TOP_ARC_END = 338
+/** Opponents that still fit shoulder to shoulder on one narrow-screen arc. */
+const COMPACT_ROW_LIMIT = 5
+/** Above this the table is drawn crowded: flatter, and with smaller chips. */
+const CROWDED_FROM = 8
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -30,12 +34,29 @@ export function seatAngle(seat, mySeat, count, compact = false) {
   return TOP_ARC_START + (rel - 1) * (span / (count - 2))
 }
 
+/** True once the table has enough players to need the tighter seat chips. */
+export function isCrowded(count) { return count >= CROWDED_FROM }
+
+// Keeps chips off the rail even at the widest angles.
+function at({ x, y }, lo, hi) {
+  return { left: `${clamp(x, lo, hi)}%`, top: `${y}%` }
+}
+
 /** Absolute position for another player's seat chip. */
 export function seatStyle(seat, mySeat, count, compact = false) {
   const a = seatAngle(seat, mySeat, count, compact)
-  const { x, y } = compact ? point(a, 33, 19, 50, 30) : point(a, 40, 33)
-  // Keep chips off the rail even at the widest angles.
-  return { left: `${clamp(x, compact ? 17 : 12, compact ? 83 : 88)}%`, top: `${y}%` }
+  if (!compact) {
+    // A full table flattens its ellipse, so the two seats flanking you do not
+    // dip into the cards played in the middle.
+    return isCrowded(count) ? at(point(a, 44, 29), 11, 89) : at(point(a, 40, 33), 12, 88)
+  }
+  if (count - 1 <= COMPACT_ROW_LIMIT) return at(point(a, 33, 19, 50, 30), 17, 83)
+  // More opponents than fit on one arc: zig-zag them onto two, so neighbours
+  // are never side by side on the same line.
+  const rel = ((seat - mySeat) % count + count) % count
+  return rel % 2
+    ? at(point(a, 38, 12, 50, 16), 13, 87)
+    : at(point(a, 36, 15, 50, 40), 15, 85)
 }
 
 /** Where a card played by this seat lands in the middle of the table. */

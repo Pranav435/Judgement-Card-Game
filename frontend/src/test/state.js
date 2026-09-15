@@ -13,6 +13,7 @@ export function makeState(patch = {}) {
   ]
   return {
     code: 'ABCD', phase: 'playing', hostId: 'me', youId: 'me', players,
+    minPlayers: 2, maxPlayers: 10,
     settings: { startCards: 5, schedule: 'down', scoring: 'classic',
       noTrumpEvery: 0, botSpeed: 1 },
     roundIndex: 2, totalRounds: 5, schedule: [5, 4, 3, 2, 1], cardsThisRound: 5,

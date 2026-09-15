@@ -6,6 +6,7 @@ from game.cards import Card
 from game.engine import (PHASE_BIDDING, PHASE_GAME_OVER, PHASE_LOBBY,
                          PHASE_PLAYING, PHASE_ROUND_END, PHASE_TRICK_END, Game,
                          GameError)
+from game.rules import MAX_PLAYERS
 
 
 def make_game(n=4, cards=3, schedule="down", seed=42):
@@ -45,6 +46,25 @@ def test_lobby_rules():
     assert g.phase == PHASE_BIDDING
 
 
+def test_bot_tables_are_not_the_same_every_game():
+    def table(seed):
+        g = Game("T", "p0", random.Random(seed))
+        for _ in range(4):
+            g.add_bot("medium")
+        return tuple((p.name, p.avatar) for p in g.players)
+
+    assert len({table(seed) for seed in range(20)}) >= 19
+
+
+def test_bot_personalities_stay_hidden_from_the_table():
+    g = Game("T", "p0")
+    g.add_player("p0", "Ann")
+    g.add_bot("easy")
+    blob = repr(g.serialize("p0"))
+    assert "boldness" not in blob and "profile" not in blob
+    assert "easy" in blob, "difficulty is still shown, only the profile is not"
+
+
 def test_duplicate_names_are_disambiguated():
     g = Game("T", "p0")
     g.add_player("p0", "Ann")
@@ -54,10 +74,17 @@ def test_duplicate_names_are_disambiguated():
 
 def test_table_capacity():
     g = Game("T", "p0")
-    for i in range(7):
+    for i in range(MAX_PLAYERS):
         g.add_player(f"p{i}", f"P{i}")
     with pytest.raises(GameError, match="full"):
-        g.add_player("p7", "P7")
+        g.add_player("spare", "Spare")
+
+
+def test_a_full_table_still_gets_a_real_round():
+    g = make_game(MAX_PLAYERS, cards=None)
+    assert g.cards_this_round >= 4
+    assert len({c for p in g.players for c in p.hand}) == \
+        MAX_PLAYERS * g.cards_this_round
 
 
 def test_deal_sizes_and_trump():

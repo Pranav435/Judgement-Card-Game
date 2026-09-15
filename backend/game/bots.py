@@ -9,6 +9,7 @@ trick and which card is the cheapest one likely to hold.
 from __future__ import annotations
 
 import random
+from dataclasses import dataclass
 from math import comb
 from typing import Dict, List, Optional, Sequence, Set
 
@@ -16,8 +17,88 @@ from .cards import (FULL_DECK, RANK_VALUES, Card, beats, legal_moves,
                     trick_winner)
 
 DIFFICULTIES = ("easy", "medium", "hard")
-_SIMS = {"easy": 0, "medium": 14, "hard": 48}
-_NOISE = {"easy": 0.35, "medium": 0.12, "hard": 0.0}
+
+# A deliberately long pool so a regular player rarely sees the same table of
+# opponents twice.  Indian-leaning, because the game is, but not exclusively.
+BOT_NAMES = (
+    "Aarav", "Aditi", "Advait", "Akash", "Alok", "Ameya", "Amrita", "Ananya",
+    "Anika", "Anil", "Anjali", "Ankur", "Anusha", "Arjun", "Aruna", "Aryan",
+    "Asha", "Ashwin", "Avani", "Bhavna", "Chandra", "Charu", "Chetan",
+    "Darshan", "Deepa", "Dev", "Devika", "Dhruv", "Diya", "Esha", "Farhan",
+    "Gauri", "Gita", "Gopal", "Harsh", "Hema", "Indra", "Ira", "Ishaan",
+    "Ishita", "Jatin", "Jaya", "Kabir", "Kalpana", "Kamal", "Kanika", "Karan",
+    "Kavya", "Keshav", "Kiran", "Kunal", "Lakshmi", "Lalita", "Latika",
+    "Madhav", "Maya", "Meera", "Mira", "Mohan", "Mukesh", "Naina", "Nalini",
+    "Nandini", "Naveen", "Neel", "Neha", "Nikhil", "Nisha", "Nitin", "Omkar",
+    "Pallavi", "Parth", "Pooja", "Prakash", "Pranav", "Preeti", "Priya",
+    "Raghav", "Rahul", "Raj", "Rajesh", "Rakesh", "Ramesh", "Rani", "Ravi",
+    "Reena", "Rekha", "Rhea", "Rishi", "Riya", "Rohan", "Rohit", "Ruchi",
+    "Sagar", "Sahil", "Sameer", "Sanjay", "Sarika", "Saroj", "Shalini",
+    "Shanti", "Sharda", "Shreya", "Shruti", "Siddharth", "Simran", "Sneha",
+    "Sonal", "Sudha", "Suman", "Sunita", "Suresh", "Swara", "Tanvi", "Tara",
+    "Tarun", "Uma", "Usha", "Vaishali", "Varun", "Vasant", "Veena", "Vidya",
+    "Vijay", "Vikram", "Vinay", "Vishal", "Yash", "Zara",
+    "Adaeze", "Aiko", "Alba", "Aleksei", "Alma", "Amara", "Amelie", "Anders",
+    "Andrea", "Anouk", "Antonio", "Aroha", "Astrid", "Ayla", "Beatriz",
+    "Bilal", "Bruno", "Camila", "Carmen", "Cato", "Cecilia", "Chidi", "Chloe",
+    "Clara", "Cormac", "Dario", "Delphine", "Dmitri", "Ebba", "Elena",
+    "Elias", "Elif", "Emeka", "Enzo", "Esme", "Ewan", "Farida", "Felix",
+    "Fiona", "Freya", "Gabriel", "Giulia", "Greta", "Hana", "Hassan", "Heidi",
+    "Hugo", "Ines", "Ingrid", "Isla", "Ivan", "Jasmin", "Javier", "Joon",
+    "Juno", "Kai", "Kaia", "Kenji", "Khalid", "Kofi", "Lars", "Layla",
+    "Leila", "Lena", "Leo", "Lin", "Lorenzo", "Lucia", "Luka", "Mads",
+    "Maeve", "Mai", "Malik", "Manon", "Mateo", "Mei", "Milena", "Mina",
+    "Nadia", "Niamh", "Nico", "Nina", "Noor", "Nuri", "Odile", "Olga",
+    "Omar", "Oscar", "Paloma", "Pedro", "Petra", "Pilar", "Rafael", "Renzo",
+    "Rin", "Rosa", "Ruben", "Sana", "Sasha", "Selma", "Sergio", "Signe",
+    "Simone", "Sofia", "Soren", "Stella", "Svea", "Tadeo", "Tamar", "Thandi",
+    "Theo", "Tomas", "Ulla", "Valeria", "Vera", "Viktor", "Wren", "Xiomara",
+    "Yara", "Yuki", "Yusuf", "Zainab", "Zoe",
+)
+
+
+@dataclass(frozen=True)
+class BotProfile:
+    """One bot's personality.
+
+    Difficulty fixes how *well* a bot plays; the profile decides how it plays
+    badly or well, so two mediums at the same table are still distinguishable
+    opponents rather than the same engine wearing two names.
+    """
+
+    difficulty: str
+    sims: int          # bidding rollouts; 0 falls back to the quick heuristic
+    noise: float       # chance of abandoning the policy for a random legal card
+    bid_bias: float    # habitual optimism (+) or caution (-), in tricks
+    bid_jitter: float  # how far its bids wobble round to round
+    boldness: float    # 0..1 appetite for contesting a trick it might lose
+
+
+# Per-difficulty bands the traits are rolled from.  The bands do not overlap on
+# the traits that decide strength (sims, noise), so a hard bot is still reliably
+# harder than a medium one however the dice land.
+_BANDS = {
+    "easy":   {"sims": (0, 4), "noise": (0.22, 0.44), "bid_bias": (-0.7, 0.7),
+               "bid_jitter": (0.45, 0.95), "boldness": (0.10, 0.90)},
+    "medium": {"sims": (9, 22), "noise": (0.05, 0.18), "bid_bias": (-0.35, 0.35),
+               "bid_jitter": (0.15, 0.40), "boldness": (0.25, 0.80)},
+    "hard":   {"sims": (38, 62), "noise": (0.0, 0.03), "bid_bias": (-0.15, 0.15),
+               "bid_jitter": (0.0, 0.10), "boldness": (0.38, 0.72)},
+}
+
+
+def make_profile(difficulty: str, rng: Optional[random.Random] = None) -> BotProfile:
+    """Roll one bot's personality from the band its difficulty allows."""
+    rng = rng or random.Random()
+    band = _BANDS[difficulty]
+    return BotProfile(
+        difficulty=difficulty,
+        sims=rng.randint(*band["sims"]),
+        noise=round(rng.uniform(*band["noise"]), 3),
+        bid_bias=round(rng.uniform(*band["bid_bias"]), 2),
+        bid_jitter=round(rng.uniform(*band["bid_jitter"]), 2),
+        boldness=round(rng.uniform(*band["boldness"]), 2),
+    )
 
 
 # ---------------------------------------------------------------- fast policy
@@ -97,10 +178,12 @@ def _heuristic_expectation(hand: Sequence[Card], trump: Optional[str],
 
 def choose_bid(hand: Sequence[Card], trump: Optional[str], num_players: int,
                cards_each: int, banned: Optional[int] = None,
-               difficulty: str = "hard", rng: Optional[random.Random] = None,
+               profile: Optional[BotProfile] = None,
+               rng: Optional[random.Random] = None,
                seen: Optional[Set[Card]] = None) -> int:
     rng = rng or random.Random()
-    sims = _SIMS.get(difficulty, 24)
+    profile = profile or make_profile("hard", rng)
+    sims = profile.sims
     if sims and cards_each > 0:
         unseen = [c for c in FULL_DECK if c not in set(hand) and
                   (seen is None or c not in seen)]
@@ -117,10 +200,9 @@ def choose_bid(hand: Sequence[Card], trump: Optional[str], num_players: int,
         estimate = _heuristic_expectation(hand, trump, num_players)
         estimate *= cards_each / max(1, len(hand))
 
-    if difficulty == "easy":
-        estimate += rng.uniform(-0.9, 0.9)
-    elif difficulty == "medium":
-        estimate += rng.uniform(-0.35, 0.35)
+    estimate += profile.bid_bias
+    if profile.bid_jitter:
+        estimate += rng.uniform(-profile.bid_jitter, profile.bid_jitter)
     bid = int(round(max(0.0, min(float(cards_each), estimate))))
     if banned is not None and bid == banned:
         # Nudge toward the estimate's own bias rather than always going up.
@@ -159,6 +241,11 @@ class CardMemory:
                 self.voids.setdefault(entry["seat"], set()).add(led)
 
 
+def _bar(threshold: float) -> float:
+    """Keep a personality-shifted confidence threshold inside sane bounds."""
+    return min(0.95, max(0.25, threshold))
+
+
 def _p_no_higher(danger: int, unseen: int, hand_sizes: Sequence[int]) -> float:
     """Probability that none of the listed opponents holds a dangerous card."""
     if danger <= 0:
@@ -182,17 +269,22 @@ def _p_no_higher(danger: int, unseen: int, hand_sizes: Sequence[int]) -> float:
 def choose_card(hand: List[Card], trick: Sequence[dict], trump: Optional[str],
                 my_seat: int, order: Sequence[int], hand_sizes: Dict[int, int],
                 bid: int, tricks_won: int, memory: CardMemory,
-                difficulty: str = "hard", rng: Optional[random.Random] = None) -> Card:
+                profile: Optional[BotProfile] = None,
+                rng: Optional[random.Random] = None) -> Card:
     """Pick a card.  ``order`` is the seat order for this trick, in play order."""
     rng = rng or random.Random()
+    profile = profile or make_profile("hard", rng)
     led = trick[0]["card"].suit if trick else None
     moves = legal_moves(hand, led)
     if len(moves) == 1:
         return moves[0]
 
-    noise = _NOISE.get(difficulty, 0.0)
-    if noise and rng.random() < noise:
+    if profile.noise and rng.random() < profile.noise:
         return rng.choice(moves)
+
+    # A bold bot will chase a trick it only probably wins; a cautious one waits
+    # for a near-certainty.  Every threshold below shifts by this one number.
+    edge = (profile.boldness - 0.5) * 0.3
 
     remaining = len(hand)
     need = bid - tricks_won
@@ -229,10 +321,10 @@ def choose_card(hand: List[Card], trick: Sequence[dict], trump: Optional[str],
         if want or desperate:
             # Strongest sure winner; if nothing is safe, lead low and keep power.
             best_p, best_c = max(scored, key=lambda t: (t[0], t[1].value))
-            if best_p >= (0.55 if desperate else 0.7):
+            if best_p >= _bar((0.55 if desperate else 0.7) - edge):
                 return best_c
             trumps = [c for c in moves if trump and c.suit == trump]
-            if trumps and len(trumps) >= 3 and need >= 2:
+            if trumps and len(trumps) >= (2 if profile.boldness >= 0.65 else 3) and need >= 2:
                 return max(trumps, key=lambda c: c.value)
             return min(moves, key=lambda c: (c.suit == trump, c.value))
         # Avoiding tricks: lead the card least likely to win.
@@ -251,21 +343,21 @@ def choose_card(hand: List[Card], trick: Sequence[dict], trump: Optional[str],
     if want or desperate:
         if winners:
             scored = [(survives(c, led), c) for c in winners]
-            sure = [(p, c) for p, c in scored if p >= 0.85]
+            sure = [(p, c) for p, c in scored if p >= _bar(0.85 - edge * 0.5)]
             if sure:
                 return min(sure, key=lambda t: (t[1].suit == trump, t[1].value))[1]
             if desperate:
                 return max(scored, key=lambda t: (t[0], t[1].value))[1]
             best_p = max(p for p, _ in scored)
             cheapest = min(winners, key=lambda c: (c.suit == trump, c.value))
-            if best_p >= 0.5:
+            if best_p >= _bar(0.5 - edge):
                 cands = [c for p, c in scored if p >= best_p - 0.08]
                 return min(cands, key=lambda c: (c.suit == trump, c.value))
             # The trick is a long shot.  Take it anyway when tricks are running
             # out or when the winning card costs nothing; otherwise keep the
             # high cards back for a better chance later.
             pressure = need / max(1, remaining)
-            if not losers or pressure >= 0.5 or cheapest.value <= 6:
+            if not losers or pressure >= 0.5 - edge or cheapest.value <= 6 + edge * 12:
                 return cheapest
             return min(losers, key=lambda c: (c.suit == trump, c.value))
         return min(moves, key=lambda c: (c.suit == trump, c.value))
