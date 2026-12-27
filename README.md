@@ -14,6 +14,8 @@ port and tells you which one.
 Open the link, create a table, share the four-letter code (or the invite link) with
 your friends, and top up the table with bots.
 
+There's more about Judgement on [Pranav Bhaven Savla's website](https://blindiephoenix.com/work/judgement).
+
 ---
 
 ## The rules it implements
